@@ -183,7 +183,6 @@ $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); }
 
 /* ---------- 线上静态版：直接浏览器查元数据（无后端） ---------- */
 const TMDB = 'https://db.hls.lol/3';
-const IMG = 'https://db.hls.lol/t/p';
 const ANILIST = 'https://graphql.anilist.co';
 async function getJson(url) {
   const r = await fetch(url);
