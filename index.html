@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>大肥鱼观影台</title>
+<style>
+  :root{
+    --bg:#07080c; --panel:#11141b; --panel2:#171b24; --line:#242a37;
+    --text:#e9edf5; --muted:#8b93a7; --accent:#e8465a; --accent2:#ff8a5b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  body{min-height:100vh}
+  a{color:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.3px}
+  .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 0 18px rgba(232,70,90,.65)}
+  .sub{color:var(--muted);font-size:13px;margin-left:auto}
+  .searchbar{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);
+    border-radius:16px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .searchbar input{flex:1;background:transparent;border:0;outline:none;color:var(--text);
+    font-size:16px;padding:10px 12px}
+  .searchbar input::placeholder{color:#5d6577}
+  .searchbar button{border:0;border-radius:12px;padding:10px 20px;font-size:15px;font-weight:700;
+    color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .searchbar button:active{transform:translateY(1px)}
+  .chips{display:flex;gap:8px;margin:14px 0 6px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    padding:7px 14px;border-radius:999px;font-size:13px;cursor:pointer;user-select:none}
+  .chip.on{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .hint{color:#5d6577;font-size:12.5px;margin:10px 2px 0;min-height:18px}
+  h2{font-size:15px;letter-spacing:.4px;color:var(--muted);margin:26px 0 12px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    cursor:pointer;transition:.18s transform,.18s border-color;position:relative}
+  .card:hover{transform:translateY(-3px);border-color:#3a4358}
+  .card .poster{width:100%;aspect-ratio:2/3;object-fit:cover;background:#0d1017;display:block}
+  .card .noposter{width:100%;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;
+    color:#3c4354;font-size:12px;background:#0d1017}
+  .card .meta{padding:9px 10px 11px}
+  .card .t{font-size:13.5px;font-weight:600;line-height:1.35;display:-webkit-box;
+    -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card .s{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;gap:6px;align-items:center}
+  .badge{position:absolute;top:8px;left:8px;font-size:10.5px;padding:2px 7px;border-radius:999px;
+    background:rgba(0,0,0,.66);border:1px solid rgba(255,255,255,.14);color:#dfe5ef}
+  .rate{color:#ffce54}
+  .stage{display:none;margin-top:8px}
+  .stage.on{display:block}
+  .playerbox{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;
+    overflow:hidden;border:1px solid var(--line)}
+  .playerbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  /* 弹幕层 */
+  .dms{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+  .dm{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;
+    text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.8);will-change:transform}
+  .cfg{display:none;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .cfg.on{display:block}
+  .cfg input[type=text],.cfg input[type=password]{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;font-size:13px;outline:none;width:240px;max-width:100%}
+  .mini{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;
+    padding:7px 12px;font-size:13px;cursor:pointer}
+  .mini:hover{border-color:#3a4358}
+  .sep{color:#2c3341;margin:0 2px}
+  .nowrow{display:flex;align-items:center;gap:12px;margin:14px 0 10px;flex-wrap:wrap}
+  .nowrow .name{font-weight:700;font-size:16px}
+  .nowrow .tag{font-size:11.5px;color:var(--muted);border:1px solid var(--line);
+    padding:2px 8px;border-radius:999px}
+  .ctrls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:12px}
+  .field{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+  select,input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:7px 9px;font-size:13px;outline:none}
+  input[type=color]{width:34px;height:26px;border:1px solid var(--line);border-radius:8px;
+    background:var(--panel2);padding:2px;cursor:pointer}
+  .sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+  .sw input{accent-color:var(--accent)}
+  .reload{margin-left:auto;border:0;border-radius:10px;padding:8px 16px;font-weight:700;font-size:13px;
+    color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  .url{font-size:11.5px;color:#5d6577;word-break:break-all;margin-top:10px}
+  .recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .rrow{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:8px;cursor:pointer;align-items:center}
+  .rrow img{width:44px;height:64px;object-fit:cover;border-radius:8px;background:#0d1017}
+  .rrow .rt{font-size:13px;font-weight:600;line-height:1.3}
+  .rrow .rs{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .bar{height:4px;border-radius:9px;background:#252c3a;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  footer{color:#4a5162;font-size:12px;margin-top:40px;line-height:1.7}
+  .empty{color:#5d6577;font-size:13.5px;padding:26px 4px}
+  @media (max-width:640px){
+    .wrap{padding:14px 12px 44px}
+    h1{font-size:17px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px}
+    .recent{grid-template-columns:1fr}
+    .ctrls{gap:8px;padding:10px}
+    .reload{margin-left:0;width:100%;padding:11px}
+    .playerbox{border-radius:12px}
+    .nowrow .name{font-size:15px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="dot"></span>大肥鱼观影台</div>
+    <div class="sub">输入剧名就能看 · 本机专用</div>
+  </header>
+
+  <div class="searchbar">
+    <input id="q" placeholder="输入剧名 / 片名，例如：星际穿越、怪奇物语、葬送的芙莉莲" autocomplete="off" />
+    <button id="go">搜索</button>
+  </div>
+
+  <div class="chips" id="chips">
+    <div class="chip on" data-kind="all">全部</div>
+    <div class="chip" data-kind="movie">电影</div>
+    <div class="chip" data-kind="tv">剧集</div>
+    <div class="chip" data-kind="anime">番剧</div>
+  </div>
+  <div class="hint" id="hint">支持中文名；番剧搜 MyAnimeList 库，电影/剧集搜 TMDB 库。</div>
+
+  <div class="stage" id="stage">
+    <div class="nowrow">
+      <span class="name" id="nowName">—</span>
+      <span class="tag" id="nowTag"></span>
+      <span class="tag" id="nowExtra"></span>
+    </div>
+    <div class="playerbox" id="playerbox"><iframe id="player" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="origin"></iframe><div class="dms" id="dmLayer"></div></div>
+    <div class="ctrls" id="ctrls">
+      <!-- 动态填充 -->
+    </div>
+    <div class="cfg" id="cfgBox">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px">弹弹play 开放平台密钥（存在本机 dandanplay.json，不会传到别处；申请地址 doc.dandanplay.com/open）</div>
+      <label class="field">AppId <input id="cfgId" type="text" placeholder="填 AppId"></label>
+      <label class="field" style="margin-left:12px">AppSecret <input id="cfgSecret" type="password" placeholder="填 AppSecret"></label>
+      <button class="mini" id="cfgSave" style="margin-left:12px">保存</button>
+      <span class="tag" id="cfgMsg"></span>
+    </div>
+    <div class="url" id="urlLine"></div>
+  </div>
+
+  <h2 id="resTitle" style="display:none">搜索结果</h2>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty"></div>
+
+  <div id="recentBox" style="display:none">
+    <h2>继续观看</h2>
+    <div class="recent" id="recent"></div>
+  </div>
+
+  <footer>
+    数据来自 TMDB / MyAnimeList 的公开元数据，播放由 vidora.ac 提供，仅供本人自己看。<br/>
+    提示：这个页面要用网址打开（<span id="footOrigin"></span>），不能直接双击 html 文件——播放器不接受 file:// 打开的页面。
+</div>
+
+<script>
+const IMG = 'https://db.hls.lol/t/p';
+const state = { kind: 'all', results: [], current: null, query: '' };
+const sub = { on: true, size: 2, bg: true, delay: 0, cues: [], label: '' };
+const dm = {
+  on: true, opacity: 0.8, dur: 8, offset: 0, blockText: '',
+  cues: [], idx: 0, matched: null, info: '', anims: [], lanes: [],
+};
+const $ = (id) => document.getElementById(id);
+
+const KIND_LABEL = { movie: '电影', tv: '剧集', anime: '番剧' };
+
+/* ---------- 搜索 ---------- */
+document.querySelectorAll('.chip').forEach((c) => {
+  c.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'));
+    c.classList.add('on');
+    state.kind = c.dataset.kind;
+    if (state.query) doSearch();
+  });
+});
+$('go').addEventListener('click', () => doSearch());
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+
+/* ---------- 线上静态版：直接浏览器查元数据（无后端） ---------- */
+const TMDB = 'https://db.hls.lol/3';
+const IMG = 'https://db.hls.lol/t/p';
+const ANILIST = 'https://graphql.anilist.co';
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('上游 ' + r.status);
+  return r.json();
+}
+function normTmdb(it) {
+  const isTv = it.media_type === 'tv' || it.first_air_date !== undefined;
+  const d = it.release_date || it.first_air_date || '';
+  return {
+    id: it.id,
+    type: isTv ? 'tv' : 'movie',
+    title: it.title || it.name || it.original_title || it.original_name || '',
+    original: it.original_title || it.original_name || '',
+    year: d ? String(d).slice(0, 4) : '',
+    date: d,
+    poster: it.poster_path ? IMG + '/w342' + it.poster_path : '',
+    backdrop: it.backdrop_path ? IMG + '/w780' + it.backdrop_path : '',
+    overview: it.overview || '',
+    rating: typeof it.vote_average === 'number' ? Math.round(it.vote_average * 10) / 10 : null,
+    votes: it.vote_count || 0,
+    popularity: it.popularity || 0,
+  };
+}
+async function staticTmdb(q, kind) {
+  const ep = kind === 'movie' ? 'search/movie' : kind === 'tv' ? 'search/tv' : 'search/multi';
+  const data = await getJson(`${TMDB}/${ep}?query=${encodeURIComponent(q)}&language=zh-CN&include_adult=false&page=1`);
+  let list = (data.results || []).filter((x) => x.media_type !== 'person');
+  if (kind === 'movie') list = list.map((x) => ({ ...x, media_type: 'movie' }));
+  if (kind === 'tv') list = list.map((x) => ({ ...x, media_type: 'tv' }));
+  return list.map(normTmdb).filter((x) => x.title);
+}
+async function staticAnime(q) {
+  const query = `query ($s: String) { Page(perPage: 12) { media(search: $s, type: ANIME, sort: SEARCH_MATCH) {
+    id idMal title { romaji native english } format seasonYear episodes averageScore
+    description(asHtml: false) coverImage { large extraLarge } } } }`;
+  const r = await fetch(ANILIST, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query, variables: { s: q } }),
+  });
+  if (!r.ok) throw new Error('anilist ' + r.status);
+  const data = await r.json();
+  return (data?.data?.Page?.media || [])
+    .filter((m) => m.idMal)
+    .map((m) => ({
+      id: m.idMal,
+      anilistId: m.id,
+      type: 'anime',
+      title: m.title?.native || m.title?.romaji || m.title?.english || '',
+      original: m.title?.romaji || '',
+      year: m.seasonYear ? String(m.seasonYear) : '',
+      date: m.seasonYear ? String(m.seasonYear) : '',
+      poster: m.coverImage?.extraLarge || m.coverImage?.large || '',
+      backdrop: m.coverImage?.extraLarge || '',
+      overview: (m.description || '').replace(/<[^>]+>/g, '').slice(0, 220),
+      rating: m.averageScore ? Math.round(m.averageScore) / 10 : null,
+      episodes: m.episodes || null,
+      format: m.format || '',
+    }));
+}
+async function staticSearch(q, kind) {
+  if (kind === 'anime') {
+    const a = await staticAnime(q);
+    if (a.length) return { results: a };
+    const m = await staticTmdb(q, 'multi');
+    return { results: m, note: 'anime-fallback' };
+  }
+  return { results: await staticTmdb(q, kind) };
+}
+async function staticTv(id) {
+  const data = await getJson(`${TMDB}/tv/${encodeURIComponent(id)}?language=zh-CN`);
+  const seasons = (data.seasons || [])
+    .filter((s) => s.season_number > 0)
+    .map((s) => ({
+      season: s.season_number,
+      name: s.name,
+      episodes: s.episode_count,
+      year: s.air_date ? String(s.air_date).slice(0, 4) : '',
+      poster: s.poster_path ? IMG + '/w185' + s.poster_path : '',
+    }));
+  return { id: data.id, title: data.name || data.original_name || '', seasons, overview: data.overview || '' };
+}
+
+async function doSearch() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  state.query = q;
+  $('hint').textContent = '搜索中…';
+  $('empty').textContent = '';
+  try {
+    const j = await staticSearch(q, state.kind);
+    if (j.error) throw new Error(j.error);
+    state.results = j.results || [];
+    rankResults(q);
+    renderGrid();
+    $('hint').textContent = state.results.length
+      ? (j.note === 'anime-fallback'
+          ? `番剧库里没有「${q}」这个译名，下面是从影视库找到的同名条目（点开按剧集/电影播放）。`
+          : `找到 ${state.results.length} 条结果，点海报开始播放。`)
+      : '没找到，换个名字或换个分类试试（番剧要用日文原名/英文名更准）。';
+  } catch (e) {
+    $('hint').textContent = '搜索失败：' + e.message;
+  }
+}
+
+function rankResults(q) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[\s:：·\-—_,，。!！?？'"]/g, '');
+  const nq = norm(q);
+  state.results.forEach((it) => {
+    const t = norm(it.title), o = norm(it.original);
+    let s = 0;
+    if (t === nq || o === nq) s += 1000;
+    else if (t.startsWith(nq) || o.startsWith(nq)) s += 600;
+    else if (t.includes(nq) || o.includes(nq)) s += 400;
+    if (it.type === 'movie' || it.type === 'tv') s += Math.min(200, (it.popularity || 0) / 5);
+    if (it.type === 'anime') s += Math.min(200, (it.rating || 0) * 10);
+    if (it.votes) s += Math.min(120, Math.log10(it.votes + 1) * 30);
+    it._score = s;
+  });
+  state.results.sort((a, b) => b._score - a._score);
+}
+
+function renderGrid() {
+  const grid = $('grid');
+  grid.innerHTML = '';
+  $('resTitle').style.display = state.results.length ? 'block' : 'none';
+  state.results.forEach((it) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <span class="badge">${KIND_LABEL[it.type] || ''}</span>
+      ${it.poster ? `<img class="poster" loading="lazy" src="${it.poster}" alt="">` : `<div class="noposter">无海报</div>`}
+      <div class="meta">
+        <div class="t">${esc(it.title || it.original || '未命名')}</div>
+        <div class="s">
+          <span>${it.year || ''}</span>
+          ${it.rating ? `<span class="rate">★${it.rating}</span>` : ''}
+          ${it.episodes ? `<span>${it.episodes} 集</span>` : ''}
+        </div>
+      </div>`;
+    el.addEventListener('click', () => openPlayer(it));
+    grid.appendChild(el);
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* ---------- 播放 ---------- */
+const opts = {
+  primaryColor: '#e8465a',
+  secondaryColor: '#1b0d12',
+  iconColor: '#ffffff',
+  title: true,
+  poster: true,
+  autoplay: true,
+  nextbutton: false,
+};
+
+async function openPlayer(it) {
+  state.current = { ...it, season: 1, episode: 1, audio: 'sub', startAt: null };
+  $('stage').classList.add('on');
+  $('nowName').textContent = it.title || '';
+  $('nowTag').textContent = KIND_LABEL[it.type] || '';
+  $('nowExtra').textContent = it.year ? it.year + ' 年' : '';
+
+  // 记着进度
+  const prog = loadProgress()[it.id];
+  state.current.startAt = prog && prog.progress ? Math.max(1, Math.floor(prog.progress.watched)) : null;
+
+  // 剧集要拿季列表
+  if (it.type === 'tv') {
+    try {
+      const d = await staticTv(it.id);
+      if (d.seasons && d.seasons.length) {
+        state.current.seasons = d.seasons;
+        const lastS = prog?.last_season_watched ? Number(prog.last_season_watched) : d.seasons[0].season;
+        state.current.season = d.seasons.some((s) => s.season === lastS) ? lastS : d.seasons[0].season;
+        state.current.episode = prog?.last_episode_watched ? Number(prog.last_episode_watched) : 1;
+      }
+    } catch (_) {}
+  }
+  buildControls();
+  play();
+  $('stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function buildControls() {
+  const c = state.current;
+  const box = $('ctrls');
+  const hex = (v) => v.replace('#', '');
+  let html = '';
+
+  if (c.type === 'tv') {
+    const seasons = c.seasons || [{ season: 1, episodes: 24 }];
+    html += `<label class="field">季 <select id="selSeason">${seasons
+      .map((s) => `<option value="${s.season}" ${s.season === c.season ? 'selected' : ''}>第 ${s.season} 季（${s.episodes} 集）</option>`)
+      .join('')}</select></label>`;
+    const cur = seasons.find((s) => s.season === c.season) || seasons[0];
+    const maxEp = cur ? cur.episodes : 24;
+    html += `<label class="field">集 <select id="selEp">${Array.from({ length: maxEp }, (_, i) => i + 1)
+      .map((n) => `<option value="${n}" ${n === c.episode ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  }
+  if (c.type === 'anime') {
+    html += `<label class="field">集 <input id="numEp" type="number" min="1" step="1" value="${c.episode}" style="width:74px"></label>`;
+    html += `<label class="field">音轨 <select id="selAudio">
+      <option value="sub" ${c.audio === 'sub' ? 'selected' : ''}>字幕</option>
+      <option value="dub" ${c.audio === 'dub' ? 'selected' : ''}>配音</option></select></label>`;
+    html += `<label class="sw"><input id="chkFallback" type="checkbox" checked> 没有该音轨时回退</label>`;
+  }
+
+  html += `
+    <span class="sep">|</span>
+    <button class="mini" id="btnFs">全屏</button>
+    <span class="sep">|</span>
+    <label class="sw"><input id="tDm" type="checkbox" ${dm.on ? 'checked' : ''}> 弹幕</label>
+    <button class="mini" id="btnDm">拉取弹幕</button>
+    <label class="field">透明 <select id="dmOpa">
+      <option value="1" ${dm.opacity === 1 ? 'selected' : ''}>不透明</option>
+      <option value="0.8" ${dm.opacity === 0.8 ? 'selected' : ''}>80%</option>
+      <option value="0.6" ${dm.opacity === 0.6 ? 'selected' : ''}>60%</option>
+      <option value="0.4" ${dm.opacity === 0.4 ? 'selected' : ''}>40%</option></select></label>
+    <label class="field">速度 <select id="dmSpd">
+      <option value="11" ${dm.dur === 11 ? 'selected' : ''}>慢</option>
+      <option value="8" ${dm.dur === 8 ? 'selected' : ''}>中</option>
+      <option value="6" ${dm.dur === 6 ? 'selected' : ''}>快</option></select></label>
+    <label class="field">偏移 <input id="dmOff" type="number" step="0.5" value="${dm.offset}" style="width:66px"> 秒</label>
+    <input id="dmBlock" type="text" placeholder="屏蔽词，逗号分隔" value="${dm.blockText}"
+      style="background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:13px;width:150px;outline:none">
+    <span class="tag" id="dmInfo">${dm.info || '未拉取'}</span>
+    <button class="mini" id="btnDmCfg">密钥</button>
+    <span class="sep">|</span>
+
+    <label class="field">主色 <input id="cp" type="color" value="${opts.primaryColor}"></label>
+    <label class="field">副色 <input id="cs" type="color" value="${opts.secondaryColor}"></label>
+    <label class="field">图标 <input id="ci" type="color" value="${opts.iconColor}"></label>
+    <label class="sw"><input id="tTitle" type="checkbox" ${opts.title ? 'checked' : ''}> 标题</label>
+    <label class="sw"><input id="tPoster" type="checkbox" ${opts.poster ? 'checked' : ''}> 海报</label>
+    <label class="sw"><input id="tAuto" type="checkbox" ${opts.autoplay ? 'checked' : ''}> 自动播放</label>
+    <label class="sw"><input id="tNext" type="checkbox" ${opts.nextbutton ? 'checked' : ''}> 下一集按钮</label>
+    <button class="reload" id="btnPlay">播放 / 刷新</button>`;
+  box.innerHTML = html;
+
+  const onChange = () => { collectOpts(); play(); };
+  ['cp', 'cs', 'ci'].forEach((id) => $(id).addEventListener('input', onChange));
+  ['tTitle', 'tPoster', 'tAuto', 'tNext'].forEach((id) => $(id).addEventListener('change', onChange));
+  $('btnPlay').addEventListener('click', () => { collectOpts(); play(); });
+  $('btnFs').addEventListener('click', () => {
+    const b = $('playerbox');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (b.requestFullscreen) b.requestFullscreen();
+  });
+  $('tDm').addEventListener('change', () => { dm.on = $('tDm').checked; if (!dm.on) dmClear(); });
+  $('btnDm').addEventListener('click', () => dmFetch(state.current));
+  $('dmOpa').addEventListener('change', () => { dm.opacity = Number($('dmOpa').value); });
+  $('dmSpd').addEventListener('change', () => { dm.dur = Number($('dmSpd').value); });
+  $('dmOff').addEventListener('change', () => { dm.offset = Number($('dmOff').value) || 0; dmSeek(lastTime); });
+  $('dmBlock').addEventListener('change', () => { dm.blockText = $('dmBlock').value; });
+  $('btnDmCfg').addEventListener('click', () => setCfg(!$('cfgBox').classList.contains('on')));
+  refreshDmInfo();
+  if (c.type === 'tv') {
+    $('selSeason').addEventListener('change', () => {
+      c.season = Number($('selSeason').value);
+      c.episode = 1;
+      buildControls();
+      play();
+    });
+    $('selEp').addEventListener('change', () => { c.episode = Number($('selEp').value); play(); });
+  }
+  if (c.type === 'anime') {
+    $('numEp').addEventListener('change', () => { c.episode = Math.max(1, Number($('numEp').value) || 1); play(); });
+    $('selAudio').addEventListener('change', () => { c.audio = $('selAudio').value; play(); });
+    $('chkFallback').addEventListener('change', () => play());
+  }
+}
+
+function collectOpts() {
+  if ($('cp')) {
+    opts.primaryColor = $('cp').value;
+    opts.secondaryColor = $('cs').value;
+    opts.iconColor = $('ci').value;
+    opts.title = $('tTitle').checked;
+    opts.poster = $('tPoster').checked;
+    opts.autoplay = $('tAuto').checked;
+    opts.nextbutton = $('tNext').checked;
+  }
+}
+
+function buildUrl() {
+  const c = state.current;
+  const hex = (v) => v.replace('#', '');
+  const p = new URLSearchParams();
+  p.set('primaryColor', hex(opts.primaryColor));
+  p.set('secondaryColor', hex(opts.secondaryColor));
+  p.set('iconColor', hex(opts.iconColor));
+  p.set('title', String(opts.title));
+  p.set('poster', String(opts.poster));
+  p.set('autoplay', String(opts.autoplay));
+  p.set('nextbutton', String(opts.nextbutton));
+  if (c.startAt) p.set('startAt', String(c.startAt));
+
+  if (c.type === 'movie') return `https://vidora.ac/movie/${c.id}?${p}`;
+  if (c.type === 'tv') return `https://vidora.ac/tv/${c.id}/${c.season}/${c.episode}?${p}`;
+  const fb = $('chkFallback') && $('chkFallback').checked ? '&fallback=true' : '';
+  return `https://vidora.ac/anime/${c.id}/${c.episode}/${c.audio}?${p}${fb}`;
+}
+
+function play() {
+  if (!state.current) return;
+  const url = buildUrl();
+  $('player').src = url;
+  $('urlLine').textContent = url;
+  lastTime = 0;
+  dmClear();
+  dm.cues = [];
+  dm.idx = 0;
+  dm.matched = null;
+  dm.info = '';
+  dmFetch(state.current);
+  const c = state.current;
+  $('nowExtra').textContent = [c.year ? c.year + ' 年' : '', c.type === 'tv' ? `S${c.season}E${c.episode}` : '', c.type === 'anime' ? `第 ${c.episode} 集 · ${c.audio === 'dub' ? '配音' : '字幕'}` : '']
+    .filter(Boolean).join(' · ');
+}
+
+let lastTime = 0;
+
+/* ---------- 弹幕层（弹弹play） ---------- */
+function dmClear() {
+  const L = $('dmLayer');
+  if (L) L.innerHTML = '';
+  dm.anims.forEach((a) => { try { a.cancel(); } catch (_) {} });
+  dm.anims = [];
+}
+function dmSeek(t) {
+  dmClear();
+  dm.idx = 0;
+  while (dm.idx < dm.cues.length && dm.cues[dm.idx].t + dm.offset < t) dm.idx++;
+}
+function dmFilter(text) {
+  const bs = String(dm.blockText || '').split(/[,，\s]+/).filter(Boolean);
+  return !bs.some((b) => text.includes(b));
+}
+function dmSpawn(cue) {
+  const L = $('dmLayer');
+  if (!L || !dm.on) return;
+  if (!dmFilter(cue.text)) return;
+  const el = document.createElement('div');
+  el.className = 'dm';
+  el.textContent = cue.text;
+  el.style.color = '#' + (cue.color >>> 0).toString(16).padStart(6, '0');
+  el.style.fontSize = (cue.mode === 1 ? 20 : 19) + 'px';
+  el.style.opacity = String(dm.opacity);
+  L.appendChild(el);
+  const W = L.clientWidth;
+  const tw = el.offsetWidth;
+  const H = L.clientHeight;
+  const laneH = 28;
+  const maxLanes = Math.max(3, Math.floor(H / laneH));
+  dm.laneCursor = ((dm.laneCursor || 0) + 1) % maxLanes;
+  el.style.top = dm.laneCursor * laneH + 4 + 'px';
+  const anim = el.animate(
+    [{ transform: `translateX(${W}px)` }, { transform: `translateX(${-tw - 12}px)` }],
+    { duration: dm.dur * 1000, easing: 'linear' }
+  );
+  anim.onfinish = () => {
+    el.remove();
+    const i = dm.anims.indexOf(anim);
+    if (i >= 0) dm.anims.splice(i, 1);
+  };
+  dm.anims.push(anim);
+}
+function dmTick(t) {
+  if (!dm.on) return;
+  const tt = t + dm.offset;
+  while (dm.idx < dm.cues.length && dm.cues[dm.idx].t <= tt) {
+    const c = dm.cues[dm.idx++];
+    if (tt - c.t < 8) dmSpawn(c);
+  }
+}
+function refreshDmInfo() {
+  const el = $('dmInfo');
+  if (el) el.textContent = dm.info || '未拉取';
+}
+async function dmFetch(c) {
+  if (!c) return;
+  dm.info = '拉取中…';
+  refreshDmInfo();
+  const ep = c.type === 'anime' || c.type === 'tv' ? String(c.episode || 1) : '';
+  try {
+    const r = await fetch(
+      `/api/danmaku?title=${encodeURIComponent(c.title || c.original || '')}&episode=${encodeURIComponent(ep)}&animeTitle=${encodeURIComponent(c.original || '')}`
+    );
+    const ct = r.headers.get('content-type') || '';
+    if (!r.ok || !/json/.test(ct)) throw new Error('no-backend');
+    const j = await r.json();
+    if (j.needConfig) { dm.info = '还没填密钥'; setCfg(true); refreshDmInfo(); return; }
+    if (j.error) { dm.info = '拉取失败：' + j.error; refreshDmInfo(); return; }
+    if (!j.matched) { dm.info = '弹弹play 没匹配到'; dm.cues = []; refreshDmInfo(); return; }
+    dm.cues = (j.comments || []).sort((a, b) => a.t - b.t);
+    dm.idx = 0;
+    dm.matched = j.matched;
+    dm.info = `${j.matched.animeTitle} ${j.matched.episodeTitle || ''}（${dm.cues.length} 条）`;
+    dmSeek(lastTime);
+  } catch (e) {
+    dm.cues = [];
+    dm.info = e.message === 'no-backend'
+      ? '线上版没有弹幕后端，弹幕要在本机版用～'
+      : '拉取失败：' + e.message;
+  }
+  refreshDmInfo();
+}
+function setCfg(on) {
+  const b = $('cfgBox');
+  if (b) b.classList.toggle('on', !!on);
+}
+async function cfgSave() {
+  const appId = $('cfgId').value.trim();
+  const appSecret = $('cfgSecret').value.trim();
+  if (!appId || !appSecret) { $('cfgMsg').textContent = '两个都要填哦'; return; }
+  try {
+    const r = await fetch('/api/dmconfig', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ appId, appSecret }),
+    });
+    const ct = r.headers.get('content-type') || '';
+    if (!r.ok || !/json/.test(ct)) throw new Error('no-backend');
+    const j = await r.json();
+    if (j.ok) {
+      $('cfgMsg').textContent = '已保存 ' + j.appIdMask;
+      setCfg(false);
+      if (state.current) dmFetch(state.current);
+    } else $('cfgMsg').textContent = j.error || '保存失败';
+  } catch (_) {
+    $('cfgMsg').textContent = '线上版存不了密钥，要在本机版用哦';
+  }
+}
+$('cfgSave').addEventListener('click', cfgSave);
+
+/* ---------- 记录进度（视频播放器会 postMessage 出来） ---------- */
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem('vidoraProgress') || '{}') || {}; } catch (_) { return {}; }
+}
+function saveProgress(obj) {
+  try { localStorage.setItem('vidoraProgress', JSON.stringify(obj)); } catch (_) {}
+}
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://vidora.ac') return;
+  const d = event.data;
+  if (!d || typeof d !== 'object') return;
+
+  if (d.type === 'MEDIA_DATA' && d.data) {
+    const all = loadProgress();
+    const cur = all[d.data.id] || {};
+    all[d.data.id] = { ...cur, ...d.data };
+    saveProgress(all);
+    renderRecent();
+  }
+  if (d.type === 'PLAYER_EVENT' && d.data) {
+    const { event: ev, currentTime, duration, tmdbId, mediaType, season, episode } = d.data;
+    if (ev === 'timeupdate' && typeof currentTime === 'number') { lastTime = currentTime; dmTick(currentTime); }
+    if (ev === 'pause') dm.anims.forEach((a) => { try { a.pause(); } catch (_) {} });
+    if (ev === 'play' || ev === 'playing') dm.anims.forEach((a) => { try { a.play(); } catch (_) {} });
+    if (ev === 'seeked' && typeof currentTime === 'number') { lastTime = currentTime; dmSeek(currentTime); }
+    if (ev === 'timeupdate' && tmdbId && duration) {
+      const all = loadProgress();
+      const cur = all[tmdbId] || { id: tmdbId, type: mediaType === 'tv' ? 'tv' : 'movie' };
+      cur.progress = { watched: currentTime, duration };
+      cur.last_updated = Date.now();
+      if (mediaType === 'tv') { cur.last_season_watched = String(season || ''); cur.last_episode_watched = String(episode || ''); }
+      all[tmdbId] = cur;
+      saveProgress(all);
+    }
+    if (ev === 'ended') renderRecent();
+  }
+});
+
+function renderRecent() {
+  const all = loadProgress();
+  const list = Object.values(all)
+    .filter((x) => x && x.id && (x.title || x.name))
+    .sort((a, b) => (b.last_updated || 0) - (a.last_updated || 0))
+    .slice(0, 8);
+  const box = $('recentBox'), row = $('recent');
+  if (!list.length) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  row.innerHTML = '';
+  list.forEach((x) => {
+    const pct = x.progress && x.progress.duration ? Math.min(100, (x.progress.watched / x.progress.duration) * 100) : 0;
+    const poster = x.poster_path ? IMG + '/w185' + x.poster_path : '';
+    const el = document.createElement('div');
+    el.className = 'rrow';
+    el.innerHTML = `${poster ? `<img src="${poster}" alt="">` : `<img alt="">`}
+      <div style="flex:1;min-width:0">
+        <div class="rt">${esc(x.title || x.name || '')}</div>
+        <div class="rs">${x.type === 'tv' ? `看到 S${x.last_season_watched || '?'}E${x.last_episode_watched || '?'}` : ''} ${pct ? Math.round(pct) + '%' : ''}</div>
+        <div class="bar"><i style="width:${pct}%"></i></div>
+      </div>`;
+    el.addEventListener('click', () => openPlayer({ id: x.id, type: x.type === 'tv' ? 'tv' : 'movie', title: x.title || x.name, year: '', poster }));
+    row.appendChild(el);
+  });
+}
+
+renderRecent();
+
+/* 支持 ?q=剧名&kind=movie|tv|anime 直达 */
+(function boot() {
+  const p = new URLSearchParams(location.search);
+  const q = p.get('q');
+  const k = p.get('kind');
+  if (k && ['all', 'movie', 'tv', 'anime'].includes(k)) {
+    state.kind = k;
+    document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.dataset.kind === k));
+  }
+  if (q) { $('q').value = q; doSearch(); } else { $('q').focus(); }
+  const pid = p.get('play');
+  const ptype = p.get('type') || 'movie';
+  if (pid) {
+    openPlayer({ id: pid, type: ptype, title: p.get('title') || '', year: p.get('year') || '' }).then(() => {
+      if (p.get('season')) { state.current.season = Number(p.get('season')); buildControls(); }
+      if (p.get('episode')) { state.current.episode = Number(p.get('episode')); play(); }
+      if (p.get('dmdemo')) {
+        const demo = [];
+        for (let i = 0; i < 60; i++) demo.push({ t: i * 0.4, mode: 1, color: i % 3 ? 16777215 : 16711680, text: '弹幕演示 ' + (i + 1) + ' 哈哈哈哈' });
+        dm.cues = demo;
+        dm.on = true;
+        dm.idx = 0;
+        dm.info = '演示模式';
+        refreshDmInfo();
+        let clock = 0;
+        setInterval(() => { clock += 0.4; dmTick(clock); }, 200);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
